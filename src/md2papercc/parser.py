@@ -22,6 +22,7 @@ class PaperMetadata:
     author: str | None = None
     affiliation: str | None = None
     date: str | None = None
+    header: str | None = None
     abstract: str | None = None
     keywords: list[str] = field(default_factory=list)
     abstract_en: str | None = None
@@ -147,6 +148,7 @@ def _split_frontmatter(md_text: str) -> tuple[PaperMetadata, str]:
         author=str(data["author"]).strip() if data.get("author") else None,
         affiliation=str(data["affiliation"]).strip() if data.get("affiliation") else None,
         date=str(data["date"]).strip() if data.get("date") else None,
+        header=str(data["header"]).strip() if data.get("header") else None,
         abstract=str(data["abstract"]).strip() if data.get("abstract") else None,
         keywords=_to_keywords(data.get("keywords")),
         abstract_en=str(data["abstract_en"]).strip() if data.get("abstract_en") else None,

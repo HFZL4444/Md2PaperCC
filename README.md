@@ -10,7 +10,7 @@ English | [简体中文](README.zh-CN.md)
 
 - **True CJK & Latin Font Separation**: Sets `w:eastAsia` (e.g. `宋体` or `等线`) independently from `w:ascii` / `w:hAnsi` / `w:cs` (e.g. `Times New Roman`), so mixed Chinese and English citations render cleanly in Word, WPS Office, and LibreOffice.
 - **Genuine Word Footnotes (`word/footnotes.xml`)**: Converts `[^1]` into native Word footnote objects rather than plain superscript text, with configurable numbering (`1, 2, 3` or enclosed circled numerals `①②③`) and continuous or per-page restart (`w:numRestart`).
-- **Academic Three-Line Tables**: Automatically styles Markdown tables into standard publication three-line tables (`1.5 pt` top/bottom rules, `0.75 pt` header rule, zero vertical borders).
+- **Academic Three-Line Tables & GB/T 7714 Hanging-Indent References**: Automatically styles Markdown tables into standard publication three-line tables (`1.5 pt` top/bottom rules, `0.75 pt` header rule, zero vertical borders), detects `参考文献` / `References` sections for 2-character hanging indentation (`w:hangingChars="200"`), and supports configurable running headers with a bottom hairline rule.
 - **Strict Academic Typography Hygiene**:
   - Enforces two-character first-line indentation via OpenXML `w:firstLineChars="200"`.
   - Optionally forbids italic formatting across body text and footnotes (`forbid_italic: true`).
@@ -69,6 +69,8 @@ md2papercc build paper.md -t my-university.yaml
 | :--- | :--- | :--- | :--- | :--- |
 | `cn-general` | General Chinese University Course Paper | 宋体 / Times New Roman (黑体 headings) | 12 pt, 1.5x multiple | `1, 2, 3` continuous |
 | `cn-law` | Chinese Legal Academic Paper | 等线 / Times New Roman | 12 pt, exact 22 pt | `①②③` restart each page |
+| `cn-thesis` | Undergraduate / Master's Thesis Draft | 宋体 / Times New Roman (centered 黑体 chapters) | 12 pt, exact 20 pt + header | `1, 2, 3` restart each page |
+| `cn-humanities` | Chinese Humanities & Social Science Paper | 宋体 / Times New Roman (黑体 headings) | 12 pt, 1.5x multiple | `①②③` restart each page |
 | `cn-clean` | Clean Reading Report & Literature Review | 等线 / Times New Roman | 11 pt, 1.5x, block paragraphs | `1, 2, 3` continuous |
 
 ## YAML Frontmatter Metadata

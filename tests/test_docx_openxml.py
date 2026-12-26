@@ -81,3 +81,36 @@ keywords:
     top_borders = set(doc_xml.xpath("//w:tcBorders/w:top/@w:val", namespaces=W_NS))
     assert vertical_left == {"none"}
     assert "single" in top_borders
+
+
+def test_thesis_running_header_and_hanging_indent_references() -> None:
+    md = """---
+title: 本科毕业论文测试
+header: 本科毕业论文 · 2026
+---
+
+# 第一章 引言
+
+正文第一段内容。
+
+# 参考文献
+
+[1] 张三. 学术写作规范[M]. 北京: 示例出版社, 2024.
+
+[2] 李四. 中文排版研究[J]. 示例期刊, 2025(2).
+"""
+    docx_bytes = convert_markdown_to_docx_bytes(md, template="cn-thesis")
+    with zipfile.ZipFile(BytesIO(docx_bytes)) as zf:
+        names = set(zf.namelist())
+        doc_xml = etree.fromstring(zf.read("word/document.xml"))
+        header_files = [n for n in names if n.startswith("word/header") and n.endswith(".xml")]
+        assert header_files, "Expected a generated word/header*.xml part"
+        header_xml = etree.fromstring(zf.read(header_files[0]))
+
+    header_text = "".join(header_xml.xpath(".//w:t/text()", namespaces=W_NS))
+    assert "本科毕业论文 · 2026" in header_text
+    assert header_xml.xpath("//w:pBdr/w:bottom[@w:val='single']", namespaces=W_NS)
+
+    hanging_chars = doc_xml.xpath("//w:pPr/w:ind/@w:hangingChars", namespaces=W_NS)
+    assert "200" in hanging_chars
+

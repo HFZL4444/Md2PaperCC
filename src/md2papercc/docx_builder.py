@@ -146,7 +146,48 @@ def _render_inline_runs(
         )
 
 
-def _configure_page_and_footer(doc: DocxDocument, template: PaperTemplate) -> None:
+def _apply_hanging_indent_and_spacing(
+    paragraph: Paragraph,
+    *,
+    hanging_chars: float,
+    font_size_pt: float,
+    line_spacing_multiple: float,
+    space_after_pt: float,
+) -> None:
+    pf = paragraph.paragraph_format
+    pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    pf.space_before = Pt(0.0)
+    pf.space_after = Pt(space_after_pt)
+    pf.line_spacing_rule = WD_LINE_SPACING.MULTIPLE
+    pf.line_spacing = line_spacing_multiple
+
+    ppr = paragraph._p.get_or_add_pPr()
+    ind = ppr.find(qn("w:ind"))
+    if ind is None:
+        ind = OxmlElement("w:ind")
+        ppr.append(ind)
+
+    if hanging_chars > 0:
+        chars_val = str(int(round(hanging_chars * 100)))
+        twips_val = str(int(round(hanging_chars * font_size_pt * 20)))
+        ind.set(qn("w:leftChars"), chars_val)
+        ind.set(qn("w:hangingChars"), chars_val)
+        ind.set(qn("w:left"), twips_val)
+        ind.set(qn("w:hanging"), twips_val)
+
+
+def _is_references_heading(runs: list[InlineRun]) -> bool:
+    plain = "".join(r.text for r in runs if r.kind in ("text", "code")).strip()
+    normalized = plain.lstrip("一二三四五六七八九十0123456789.、（）() ").lower()
+    return normalized in {"参考文献", "主要参考文献", "references", "bibliography"}
+
+
+def _configure_page_and_footer(
+    doc: DocxDocument,
+    template: PaperTemplate,
+    *,
+    header_override: str | None = None,
+) -> None:
     normal_style = doc.styles["Normal"]
     normal_style.font.name = template.fonts.latin
     normal_style.font.size = Pt(template.typography.body_size_pt)
@@ -167,6 +208,31 @@ def _configure_page_and_footer(doc: DocxDocument, template: PaperTemplate) -> No
         section.bottom_margin = Cm(template.page.margin_bottom_cm)
         section.left_margin = Cm(template.page.margin_left_cm)
         section.right_margin = Cm(template.page.margin_right_cm)
+
+        running_header = header_override if header_override is not None else template.page.header_text
+        if running_header:
+            header = section.header
+            header_p = header.paragraphs[0] if header.paragraphs else header.add_paragraph()
+            header_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            header_p.paragraph_format.space_before = Pt(0.0)
+            header_p.paragraph_format.space_after = Pt(2.0)
+            h_run = header_p.add_run(running_header)
+            apply_run_typography(
+                h_run,
+                cjk_font=template.fonts.cjk,
+                latin_font=template.fonts.latin,
+                size_pt=template.page.header_size_pt,
+            )
+            if template.page.header_border:
+                ppr = header_p._p.get_or_add_pPr()
+                pbdr = OxmlElement("w:pBdr")
+                bot = OxmlElement("w:bottom")
+                bot.set(qn("w:val"), "single")
+                bot.set(qn("w:sz"), "6")
+                bot.set(qn("w:space"), "2")
+                bot.set(qn("w:color"), "333333")
+                pbdr.append(bot)
+                ppr.append(pbdr)
 
         if template.page.show_page_numbers:
             footer = section.footer
@@ -516,14 +582,20 @@ def _apply_paragraph_shading(paragraph: Paragraph, fill_hex: str) -> None:
 def build_docx_document(paper: ParsedPaper, template: PaperTemplate) -> DocxDocument:
     """Build an in-memory `docx.Document` from a `ParsedPaper` AST and `PaperTemplate`."""
     doc = Document()
-    _configure_page_and_footer(doc, template)
+    _configure_page_and_footer(doc, template, header_override=paper.metadata.header)
     _render_metadata_header(doc, paper.metadata, template)
 
     typo = template.typography
+    ref_cfg = template.references
     body_align = WD_ALIGN_PARAGRAPH.JUSTIFY if typo.justify else WD_ALIGN_PARAGRAPH.LEFT
+    in_references_section = False
 
     for block in paper.blocks:
         if isinstance(block, HeadingBlock):
+            if _is_references_heading(block.runs):
+                in_references_section = True
+            elif block.level == 1:
+                in_references_section = False
             hcfg = template.heading_for(block.level)
             h_font = hcfg.cjk_font or template.fonts.heading_cjk or template.fonts.cjk
             h_align = (
@@ -554,23 +626,39 @@ def build_docx_document(paper: ParsedPaper, template: PaperTemplate) -> DocxDocu
 
         elif isinstance(block, ParagraphBlock):
             p = doc.add_paragraph()
-            _apply_paragraph_indent_and_spacing(
-                p,
-                first_line_chars=typo.first_line_indent_chars,
-                font_size_pt=typo.body_size_pt,
-                line_spacing_mode=typo.line_spacing_mode,
-                line_spacing_value=typo.line_spacing_value,
-                space_before_pt=typo.space_before_pt,
-                space_after_pt=typo.space_after_pt,
-                align=body_align,
-            )
-            _render_inline_runs(
-                p,
-                block.runs,
-                template,
-                cjk_font=template.fonts.cjk,
-                size_pt=typo.body_size_pt,
-            )
+            if in_references_section:
+                _apply_hanging_indent_and_spacing(
+                    p,
+                    hanging_chars=ref_cfg.hanging_indent_chars,
+                    font_size_pt=ref_cfg.size_pt,
+                    line_spacing_multiple=ref_cfg.line_spacing_multiple,
+                    space_after_pt=ref_cfg.space_after_pt,
+                )
+                _render_inline_runs(
+                    p,
+                    block.runs,
+                    template,
+                    cjk_font=template.fonts.cjk,
+                    size_pt=ref_cfg.size_pt,
+                )
+            else:
+                _apply_paragraph_indent_and_spacing(
+                    p,
+                    first_line_chars=typo.first_line_indent_chars,
+                    font_size_pt=typo.body_size_pt,
+                    line_spacing_mode=typo.line_spacing_mode,
+                    line_spacing_value=typo.line_spacing_value,
+                    space_before_pt=typo.space_before_pt,
+                    space_after_pt=typo.space_after_pt,
+                    align=body_align,
+                )
+                _render_inline_runs(
+                    p,
+                    block.runs,
+                    template,
+                    cjk_font=template.fonts.cjk,
+                    size_pt=typo.body_size_pt,
+                )
 
         elif isinstance(block, BlockquoteBlock):
             quote_size = max(9.0, typo.body_size_pt - 1.5)
@@ -600,32 +688,56 @@ def build_docx_document(paper: ParsedPaper, template: PaperTemplate) -> DocxDocu
         elif isinstance(block, ListBlock):
             for idx, item_runs in enumerate(block.items):
                 p = doc.add_paragraph()
-                _apply_paragraph_indent_and_spacing(
-                    p,
-                    first_line_chars=0.0,
-                    left_indent_pt=typo.body_size_pt * 2.0,
-                    font_size_pt=typo.body_size_pt,
-                    line_spacing_mode=typo.line_spacing_mode,
-                    line_spacing_value=typo.line_spacing_value,
-                    space_before_pt=typo.space_before_pt,
-                    space_after_pt=typo.space_after_pt,
-                    align=body_align,
-                )
-                prefix = f"{block.start + idx}. " if block.ordered else "• "
-                prefix_r = p.add_run(prefix)
-                apply_run_typography(
-                    prefix_r,
-                    cjk_font=template.fonts.cjk,
-                    latin_font=template.fonts.latin,
-                    size_pt=typo.body_size_pt,
-                )
-                _render_inline_runs(
-                    p,
-                    item_runs,
-                    template,
-                    cjk_font=template.fonts.cjk,
-                    size_pt=typo.body_size_pt,
-                )
+                if in_references_section:
+                    _apply_hanging_indent_and_spacing(
+                        p,
+                        hanging_chars=ref_cfg.hanging_indent_chars,
+                        font_size_pt=ref_cfg.size_pt,
+                        line_spacing_multiple=ref_cfg.line_spacing_multiple,
+                        space_after_pt=ref_cfg.space_after_pt,
+                    )
+                    if block.ordered:
+                        prefix_r = p.add_run(f"[{block.start + idx}] ")
+                        apply_run_typography(
+                            prefix_r,
+                            cjk_font=template.fonts.cjk,
+                            latin_font=template.fonts.latin,
+                            size_pt=ref_cfg.size_pt,
+                        )
+                    _render_inline_runs(
+                        p,
+                        item_runs,
+                        template,
+                        cjk_font=template.fonts.cjk,
+                        size_pt=ref_cfg.size_pt,
+                    )
+                else:
+                    _apply_paragraph_indent_and_spacing(
+                        p,
+                        first_line_chars=0.0,
+                        left_indent_pt=typo.body_size_pt * 2.0,
+                        font_size_pt=typo.body_size_pt,
+                        line_spacing_mode=typo.line_spacing_mode,
+                        line_spacing_value=typo.line_spacing_value,
+                        space_before_pt=typo.space_before_pt,
+                        space_after_pt=typo.space_after_pt,
+                        align=body_align,
+                    )
+                    prefix = f"{block.start + idx}. " if block.ordered else "• "
+                    prefix_r = p.add_run(prefix)
+                    apply_run_typography(
+                        prefix_r,
+                        cjk_font=template.fonts.cjk,
+                        latin_font=template.fonts.latin,
+                        size_pt=typo.body_size_pt,
+                    )
+                    _render_inline_runs(
+                        p,
+                        item_runs,
+                        template,
+                        cjk_font=template.fonts.cjk,
+                        size_pt=typo.body_size_pt,
+                    )
 
         elif isinstance(block, CodeBlock):
             code_size = max(8.5, typo.body_size_pt - 2.0)

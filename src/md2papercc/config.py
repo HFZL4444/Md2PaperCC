@@ -19,6 +19,9 @@ class PageConfig(BaseModel):
     margin_left_cm: float = Field(default=3.18, ge=0.5, le=10.0)
     margin_right_cm: float = Field(default=3.18, ge=0.5, le=10.0)
     show_page_numbers: bool = True
+    header_text: str | None = None
+    header_size_pt: float = Field(default=9.0, gt=5.0, le=20.0)
+    header_border: bool = True
 
 
 class FontConfig(BaseModel):
@@ -84,6 +87,13 @@ class TableConfig(BaseModel):
     single_line_cells: bool = True
 
 
+class ReferenceConfig(BaseModel):
+    size_pt: float = Field(default=10.5, gt=5.0, le=24.0)
+    hanging_indent_chars: float = Field(default=2.0, ge=0.0, le=8.0)
+    line_spacing_multiple: float = Field(default=1.25, gt=0.8, le=3.0)
+    space_after_pt: float = Field(default=2.0, ge=0.0, le=24.0)
+
+
 class PaperTemplate(BaseModel):
     id: str = "cn-general"
     name: str = "通用中文高校课程论文"
@@ -95,6 +105,7 @@ class PaperTemplate(BaseModel):
     headings: dict[int, HeadingLevelConfig] = Field(default_factory=_default_headings)
     footnotes: FootnoteConfig = Field(default_factory=FootnoteConfig)
     tables: TableConfig = Field(default_factory=TableConfig)
+    references: ReferenceConfig = Field(default_factory=ReferenceConfig)
 
     @field_validator("headings", mode="before")
     @classmethod

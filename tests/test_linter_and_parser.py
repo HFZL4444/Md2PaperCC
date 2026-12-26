@@ -56,3 +56,18 @@ def test_linter_catches_quotes_spaces_italic_and_footnotes() -> None:
     assert "CJK002" in codes
     assert "FTN001" in codes
     assert "FTN002" in codes
+
+
+def test_linter_catches_straight_cjk_quotes_and_footnote_ending() -> None:
+    tmpl = load_template("cn-law")
+    md = """# 一、引注测试
+
+这里混用了英文直双引号"格式条款"并引用脚注[^1]。
+
+[^1]: 参见示例著作，第10页
+"""
+    issues = lint_markdown(md, template=tmpl)
+    codes = {i.code for i in issues}
+    assert "CJK003" in codes
+    assert "CIT001" in codes
+

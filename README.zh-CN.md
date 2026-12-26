@@ -15,8 +15,10 @@
   - 使用 `w:firstLineChars="200"` 实现严格的中文首行缩进 2 字符。
   - 支持全文强制禁用斜体（`forbid_italic: true`），即使原稿误用斜体语法也会在生成 Word 时自动转为正体。
   - 自动清理中文全角标点后的多余半角空格，同时完整保留行内代码与代码块的原始内容。
-- **转换前排版体检（Linter）**：自动检查未闭合或未配对的中文引号（`“”`、`‘’`）、正文引用却未定义的缺失脚注、定义了却未引用的悬空脚注、跳级标题以及全角标点后空格。
-- **双使用形态**：既提供适合脚本批处理与自动化集成的命令行（CLI），也自带零前端构建依赖的极简本地拖拽工作台（`md2papercc ui`）。
+- **转换前排版体检（Linter）**：自动检查未闭合或未配对的中文引号（`“”`、`‘’`）、中文正文中混用的英文直双引号（`CJK003`）、中文脚注末尾缺失句号（`CIT001`）、引用未定义或定义未引用的脚注、跳级标题以及全角标点后空格。
+- **批量目录转换与极简本地工作台**：既支持 `md2papercc build` 单篇转换与 `md2papercc batch` 整目录批量转换，也自带零前端构建依赖的极简本地拖拽工作台（`md2papercc ui`）。
+
+![Md2PaperCC 本地网页工作台](docs/studio-preview.png)
 
 ## 安装方法
 
@@ -38,6 +40,9 @@ md2papercc build examples/sample_law_paper.md -t cn-law -o output/paper.docx
 
 # 使用通用中文高校课程论文模板（cn-general）转换
 md2papercc build examples/sample_law_paper.md -t cn-general
+
+# 递归批量转换整个目录下的论文文稿
+md2papercc batch ./papers -o ./docx_out -t cn-thesis --recursive
 ```
 
 ### 2. 单独运行排版与引注结构体检

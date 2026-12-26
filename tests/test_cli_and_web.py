@@ -44,6 +44,23 @@ def test_cli_templates_lint_and_build(tmp_path: Path) -> None:
     assert out_docx.is_file()
     assert out_docx.stat().st_size > 2000
 
+    # Test batch directory conversion
+    batch_in = tmp_path / "papers"
+    batch_out = tmp_path / "docx_out"
+    (batch_in / "sub").mkdir(parents=True)
+    (batch_in / "README.md").write_text("# Ignore me\n", encoding="utf-8")
+    (batch_in / "ch1.md").write_text("# 一、第一章\n\n正文一。\n", encoding="utf-8")
+    (batch_in / "sub" / "ch2.md").write_text("# 二、第二章\n\n正文二。\n", encoding="utf-8")
+
+    res_batch = runner.invoke(
+        cli_app,
+        ["batch", str(batch_in), "-o", str(batch_out), "-t", "cn-thesis", "--recursive"],
+    )
+    assert res_batch.exit_code == 0
+    assert (batch_out / "ch1.docx").is_file()
+    assert (batch_out / "sub" / "ch2.docx").is_file()
+    assert not (batch_out / "README.docx").exists()
+
 
 def test_web_studio_endpoints() -> None:
     r_home = client.get("/")

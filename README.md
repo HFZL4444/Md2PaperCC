@@ -15,8 +15,10 @@ English | [简体中文](README.zh-CN.md)
   - Enforces two-character first-line indentation via OpenXML `w:firstLineChars="200"`.
   - Optionally forbids italic formatting across body text and footnotes (`forbid_italic: true`).
   - Automatically strips accidental spaces after full-width Chinese punctuation (`，。；：！？、）》】”’`) while leaving inline code and fenced code blocks untouched.
-- **Pre-flight Academic Linter**: Detects unpaired Chinese quotation marks (`“”` / `‘’`), undefined or unused footnotes, skipped heading levels, and trailing spaces after full-width punctuation.
-- **Declarative YAML Templates & Minimalist Local Web Studio**: Switch university templates via YAML files or launch a zero-build drag-and-drop local Web UI with `md2papercc ui`.
+- **Pre-flight Academic Linter**: Detects unpaired Chinese quotation marks (`“”` / `‘’`), straight ASCII quotes around Chinese text (`CJK003`), footnotes missing terminal punctuation (`CIT001`), undefined or unused footnotes, skipped heading levels, and trailing spaces after full-width punctuation.
+- **Batch Conversion & Minimalist Local Web Studio**: Convert entire folders with `md2papercc batch`, switch university templates via YAML files, or launch a zero-build drag-and-drop local Web UI with `md2papercc ui`.
+
+![Md2PaperCC Local Web Studio](docs/studio-preview.png)
 
 ## Installation
 
@@ -38,6 +40,9 @@ md2papercc build examples/sample_law_paper.md -t cn-law -o output/paper.docx
 
 # Convert using the General Chinese University Paper template (cn-general)
 md2papercc build examples/sample_law_paper.md -t cn-general
+
+# Batch-convert an entire folder of Markdown papers (recursively)
+md2papercc batch ./papers -o ./docx_out -t cn-thesis --recursive
 ```
 
 ### 2. Run Typography & Citation Structure Checks

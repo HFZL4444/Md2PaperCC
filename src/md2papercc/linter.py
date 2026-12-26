@@ -16,6 +16,8 @@ _FOOTNOTE_REF_RE = re.compile(r"(?<!^)\[\^([^\]]+)\](?!:)")
 _CJK_PUNCT_SPACE_RE = re.compile(r"([，。；：！？、）》】”’])[ \t]+(?=\S)")
 _ITALIC_STAR_RE = re.compile(r"(?<!\*)\*(?!\*|\s)([^*\n]+?)(?<!\s)\*(?!\*)")
 _ITALIC_UNDER_RE = re.compile(r"(?<![A-Za-z0-9_])_(?!_|\s)([^_\n]+?)(?<!\s)_(?![A-Za-z0-9_])")
+_STRAIGHT_QUOTE_CJK_RE = re.compile(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"')
+_CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff]")
 
 
 @dataclass(slots=True)
@@ -95,6 +97,20 @@ def lint_markdown(md_text: str, template: PaperTemplate | None = None) -> list[L
             else:
                 defined_footnotes[label] = lineno
             fn_body = def_match.group(2)
+            stripped_fn = fn_body.strip()
+            if (
+                stripped_fn
+                and _CJK_CHAR_RE.search(stripped_fn)
+                and stripped_fn[-1] not in "。.！？!?》”’）)"
+            ):
+                issues.append(
+                    LintIssue(
+                        line=lineno,
+                        code="CIT001",
+                        severity="warning",
+                        message=f"中文脚注 [^{label}] 末尾缺少句号或终止标点。",
+                    )
+                )
             prose_for_checks = fn_body
         else:
             prose_for_checks = scrubbed
@@ -141,6 +157,16 @@ def lint_markdown(md_text: str, template: PaperTemplate | None = None) -> list[L
                         message="检测到 Markdown 斜体语法；当前模板禁用斜体，导出 Word 时将自动转为正体。",
                     )
                 )
+
+        if not is_table_row and _STRAIGHT_QUOTE_CJK_RE.search(prose_for_checks):
+            issues.append(
+                LintIssue(
+                    line=lineno,
+                    code="CJK003",
+                    severity="warning",
+                    message="中文正文检测到英文直双引号（\"\"），建议改用中文弯双引号（“”）。",
+                )
+            )
 
         for ch in prose_for_checks:
             if ch == "“":

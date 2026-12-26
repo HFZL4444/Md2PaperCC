@@ -54,6 +54,11 @@ dev = [
     "ruff>=0.5.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/HFZL4444/Md2PaperCC"
+Repository = "https://github.com/HFZL4444/Md2PaperCC"
+Issues = "https://github.com/HFZL4444/Md2PaperCC/issues"
+
 [project.scripts]
 md2papercc = "md2papercc.cli:app"
 md2paper = "md2papercc.cli:app"

@@ -1,0 +1,81 @@
+id: cn-clean
+name: 现代简洁学术报告与读书笔记
+description: 等线 + Times New Roman，适度段后留白，1.5 倍行距，无首行缩进（现代段落块风格），适合读书报告、文献综述与课题汇报
+
+page:
+  width_cm: 21.0
+  height_cm: 29.7
+  margin_top_cm: 2.5
+  margin_bottom_cm: 2.5
+  margin_left_cm: 2.8
+  margin_right_cm: 2.8
+  show_page_numbers: true
+
+fonts:
+  cjk: 等线
+  latin: Times New Roman
+  mono: Consolas
+  heading_cjk: 等线
+
+typography:
+  forbid_italic: true
+  strip_cjk_punct_space: true
+  body_size_pt: 11.0
+  first_line_indent_chars: 0.0
+  line_spacing_mode: multiple
+  line_spacing_value: 1.5
+  space_before_pt: 0.0
+  space_after_pt: 6.0
+  justify: true
+
+title_block:
+  title_size_pt: 18.0
+  title_bold: true
+  title_cjk_font: 等线
+  subtitle_size_pt: 13.0
+  meta_size_pt: 10.5
+  abstract_size_pt: 10.5
+
+headings:
+  1:
+    size_pt: 15.0
+    bold: true
+    align: left
+    indent_chars: 0.0
+    space_before_pt: 14.0
+    space_after_pt: 6.0
+  2:
+    size_pt: 13.0
+    bold: true
+    align: left
+    indent_chars: 0.0
+    space_before_pt: 10.0
+    space_after_pt: 4.0
+  3:
+    size_pt: 11.5
+    bold: true
+    align: left
+    indent_chars: 0.0
+    space_before_pt: 6.0
+    space_after_pt: 3.0
+  4:
+    size_pt: 11.0
+    bold: true
+    align: left
+    indent_chars: 0.0
+    space_before_pt: 4.0
+    space_after_pt: 2.0
+
+footnotes:
+  size_pt: 9.0
+  line_spacing_multiple: 1.15
+  number_format: decimal
+  restart: continuous
+
+tables:
+  three_line: true
+  top_border_pt: 1.5
+  header_border_pt: 0.75
+  bottom_border_pt: 1.5
+  font_size_pt: 10.0
+  single_line_cells: true

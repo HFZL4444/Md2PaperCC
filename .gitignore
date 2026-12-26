@@ -1,0 +1,27 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Pytest / Ruff / Coverage
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local test outputs & OS files
+output/
+*.tmp.docx
+~$*.docx
+.DS_Store
+Thumbs.db

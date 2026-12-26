@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Md2PaperCC · 中文高校论文排版工作台</title>
+  <style>
+    :root {
+      --bg-paper: #faf9f6;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f3f2ee;
+      --ink-primary: #18181b;
+      --ink-secondary: #52525b;
+      --ink-muted: #8a8a93;
+      --border: #e4e3dd;
+      --border-strong: #c8c6be;
+      --accent: #1f2937;
+      --accent-hover: #111827;
+      --ok-bg: #f0f7f4;
+      --ok-ink: #1e563f;
+      --warn-bg: #fdf8ee;
+      --warn-ink: #855a10;
+      --err-bg: #fcf1f1;
+      --err-ink: #9b2c2c;
+      --radius: 6px;
+      --font-sans: "DengXian", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", "JetBrains Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .brand span {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select, button, input[type="text"] {
+      font-family: inherit;
+      font-size: 13.5px;
+      border-radius: var(--radius);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    select, input[type="text"] {
+      background: var(--bg-panel);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      padding: 7px 12px;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--ink-primary);
+    }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--ink-primary);
+      padding: 7px 14px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      padding: 7px 18px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      padding: 20px 28px 28px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-height: 620px;
+    }
+
+    .card-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .dropzone {
+      margin: 12px 18px 0;
+      padding: 12px 16px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg-paper);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--ink-primary);
+      background: var(--bg-subtle);
+    }
+
+    .editor-wrap {
+      flex: 1;
+      display: flex;
+      padding: 12px 18px 16px;
+    }
+
+    textarea {
+      width: 100%;
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--ink-primary);
+      background: #fcfcfa;
+      outline: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    .pane-body {
+      padding: 16px 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .hidden { display: none !important; }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .spec-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-paper);
+    }
+
+    .spec-label {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .spec-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .status-banner {
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .status-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .status-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .status-err { background: var(--err-bg); color: var(--err-ink); }
+
+    .issue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .issue-row {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge-err { background: var(--err-bg); color: var(--err-ink); }
+
+    .yaml-note {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Md2PaperCC</h1>
+      <span id="verText">中文高校论文 Markdown → Word 规范排版工作台</span>
+    </div>
+    <div class="toolbar">
+      <label for="templateSelect" style="font-size:13px;color:var(--ink-secondary);">排版模板</label>
+      <select id="templateSelect"></select>
+      <input type="text" id="filenameInput" value="paper.docx" style="width:165px;" title="导出文件名" />
+      <button class="btn" id="sampleBtn" type="button">加载示例论文</button>
+      <button class="btn" id="lintBtn" type="button">排版体检</button>
+      <button class="btn btn-primary" id="exportBtn" type="button">导出 Word (.docx)</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Markdown 文稿输入</span>
+        <span id="charCount" style="font-size:12px;color:var(--ink-muted);">0 字</span>
+      </div>
+      <div class="dropzone" id="dropzone">
+        <span>将 <strong>.md</strong> 论文原稿拖入此处，或点击选择本地文件</span>
+        <span style="color:var(--ink-muted);">UTF-8</span>
+        <input type="file" id="fileInput" accept=".md,.markdown,.txt" class="hidden" />
+      </div>
+      <div class="editor-wrap">
+        <textarea id="mdEditor" placeholder="在此粘贴或编写带 YAML 头信息、多级标题、三线表与 [^1] 脚注的学术论文 Markdown..."></textarea>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="audit" type="button">排版体检与规范参数</button>
+          <button class="tab-btn" data-tab="yaml" type="button">YAML 模板参数微调</button>
+        </div>
+        <button class="btn" id="resetYamlBtn" type="button" style="padding:3px 10px;font-size:12px;">重置当前模板</button>
+      </div>
+
+      <div class="pane-body" id="pane-audit">
+        <div class="stats-bar" id="statsBar">
+          <span>标题：0</span>
+          <span>正文段：0</span>
+          <span>三线表：0</span>
+          <span>原生脚注：0</span>
+        </div>
+
+        <div class="spec-grid" id="specGrid"></div>
+
+        <div id="lintBanner" class="status-banner status-ok">等待文稿输入或点击「排版体检」检查引号、标点空格与脚注配对。</div>
+        <div id="issueList" class="issue-list"></div>
+      </div>
+
+      <div class="pane-body hidden" id="pane-yaml">
+        <p class="yaml-note">直接修改下方 YAML 即可实时覆盖当前字号、行距、页边距、中英字体或脚注编号样式（无需改动代码）：</p>
+        <textarea id="yamlEditor" style="min-height:460px;"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      templates: [],
+      yamlModified: false,
+    };
+
+    const el = {
+      select: document.getElementById("templateSelect"),
+      filename: document.getElementById("filenameInput"),
+      editor: document.getElementById("mdEditor"),
+      yamlEditor: document.getElementById("yamlEditor"),
+      charCount: document.getElementById("charCount"),
+      specGrid: document.getElementById("specGrid"),
+      statsBar: document.getElementById("statsBar"),
+      lintBanner: document.getElementById("lintBanner"),
+      issueList: document.getElementById("issueList"),
+      dropzone: document.getElementById("dropzone"),
+      fileInput: document.getElementById("fileInput"),
+      sampleBtn: document.getElementById("sampleBtn"),
+      lintBtn: document.getElementById("lintBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      resetYamlBtn: document.getElementById("resetYamlBtn"),
+      verText: document.getElementById("verText"),
+    };
+
+    function renderSpec(spec) {
+      if (!spec) return;
+      const lineDesc = spec.typography.line_spacing_mode === "exact"
+        ? `固定值 ${spec.typography.line_spacing_value} 磅`
+        : `${spec.typography.line_spacing_value} 倍行距`;
+      const fnFmt = spec.footnotes.number_format === "enclosed_circle" ? "①②③ 带圈数字" : "1, 2, 3 阿拉伯数字";
+      const fnRestart = spec.footnotes.restart === "each_page" ? "每页重新编号" : "全文连续编号";
+      const items = [
+        ["中文字体 / 西文字体", `${spec.fonts.cjk} / ${spec.fonts.latin}`],
+        ["正文字号与行距", `${spec.typography.body_size_pt} pt · ${lineDesc}`],
+        ["首行缩进与斜体策略", `${spec.typography.first_line_indent_chars} 字符 · ${spec.typography.forbid_italic ? "严禁斜体" : "允许斜体"}`],
+        ["原生 Word 脚注体例", `${spec.footnotes.size_pt} pt · ${fnFmt}（${fnRestart}）`],
+      ];
+      el.specGrid.innerHTML = items.map(([k, v]) => `
+        <div class="spec-item">
+          <div class="spec-label">${k}</div>
+          <div class="spec-val">${v}</div>
+        </div>
+      `).join("");
+    }
+
+    function syncSelectedTemplate() {
+      const found = state.templates.find(t => t.id === el.select.value);
+      if (!found) return;
+      el.yamlEditor.value = found.yaml;
+      state.yamlModified = false;
+      renderSpec(found.spec);
+    }
+
+    async function loadTemplates() {
+      const res = await fetch("/api/templates");
+      const data = await res.json();
+      state.templates = data.templates || [];
+      el.verText.textContent = `v${data.version} · 中文高校论文 Markdown → Word 规范排版工作台`;
+      el.select.innerHTML = state.templates.map(t =>
+        `<option value="${t.id}">${t.name} (${t.id})</option>`
+      ).join("");
+      const preferLaw = state.templates.find(t => t.id === "cn-law");
+      if (preferLaw) el.select.value = "cn-law";
+      syncSelectedTemplate();
+    }
+
+    function updateCharCount() {
+      const len = el.editor.value.replace(/\s+/g, "").length;
+      el.charCount.textContent = `${len} 非空白字符`;
+    }
+
+    async function runLint() {
+      const payload = {
+        markdown: el.editor.value,
+        template: el.select.value,
+        custom_yaml: state.yamlModified ? el.yamlEditor.value : null,
+      };
+      const res = await fetch("/api/lint", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: "体检请求失败" }));
+        el.lintBanner.className = "status-banner status-err";
+        el.lintBanner.textContent = err.detail || "体检请求失败";
+        return;
+      }
+      const data = await res.json();
+      renderSpec(data.template);
+      const s = data.stats;
+      el.statsBar.innerHTML = `
+        <span>各级标题：<strong>${s.headings}</strong></span>
+        <span>正文段落：<strong>${s.paragraphs}</strong></span>
+        <span>学术三线表：<strong>${s.tables}</strong></span>
+        <span>原生脚注：<strong>${s.footnotes}</strong></span>
+      `;
+      if (data.issues.length === 0) {
+        el.lintBanner.className = "status-banner status-ok";
+        el.lintBanner.textContent = "排版与引注结构体检通过：未发现未闭合中文引号、全角标点多余空格或悬空脚注。";
+        el.issueList.innerHTML = "";
+      } else {
+        const hasErr = data.counts.error > 0;
+        el.lintBanner.className = `status-banner ${hasErr ? "status-err" : "status-warn"}`;
+        el.lintBanner.textContent = `共发现 ${data.counts.error} 项错误、${data.counts.warning} 项排版提醒：`;
+        el.issueList.innerHTML = data.issues.map(item => `
+          <div class="issue-row">
+            <span class="badge ${item.severity === "error" ? "badge-err" : "badge-warn"}">L${item.line} · ${item.code}</span>
+            <span>${item.message}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    async function exportDocx() {
+      if (!el.editor.value.trim()) {
+        el.lintBanner.className = "status-banner status-err";
+        el.lintBanner.textContent = "请先输入或拖入 Markdown 论文内容后再导出。";
+        return;
+      }
+      el.exportBtn.disabled = true;
+      const origLabel = el.exportBtn.textContent;
+      el.exportBtn.textContent = "正在生成...";
+      try {
+        await runLint();
+        const res = await fetch("/api/convert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            markdown: el.editor.value,
+            template: el.select.value,
+            custom_yaml: state.yamlModified ? el.yamlEditor.value : null,
+            filename: el.filename.value || "paper.docx",
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: "导出失败" }));
+          throw new Error(err.detail || "导出失败");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const base = (el.filename.value || "paper.docx").replace(/\.docx$/i, "");
+        a.href = url;
+        a.download = `${base}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        el.lintBanner.className = "status-banner status-err";
+        el.lintBanner.textContent = e.message;
+      } finally {
+        el.exportBtn.disabled = false;
+        el.exportBtn.textContent = origLabel;
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.getElementById("pane-audit").classList.toggle("hidden", target !== "audit");
+        document.getElementById("pane-yaml").classList.toggle("hidden", target !== "yaml");
+      });
+    });
+
+    el.select.addEventListener("change", () => {
+      syncSelectedTemplate();
+      if (el.editor.value.trim()) runLint();
+    });
+
+    el.yamlEditor.addEventListener("input", () => { state.yamlModified = true; });
+    el.resetYamlBtn.addEventListener("click", () => { syncSelectedTemplate(); if (el.editor.value.trim()) runLint(); });
+    el.editor.addEventListener("input", updateCharCount);
+    el.lintBtn.addEventListener("click", runLint);
+    el.exportBtn.addEventListener("click", exportDocx);
+
+    el.sampleBtn.addEventListener("click", async () => {
+      const res = await fetch("/api/sample");
+      const data = await res.json();
+      el.editor.value = data.markdown || "";
+      el.filename.value = "数字时代格式条款提示说明义务的规范构造.docx";
+      updateCharCount();
+      await runLint();
+    });
+
+    function loadLocalFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        el.editor.value = String(ev.target.result || "");
+        el.filename.value = file.name.replace(/\.(md|markdown|txt)$/i, "") + ".docx";
+        updateCharCount();
+        await runLint();
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    el.dropzone.addEventListener("click", () => el.fileInput.click());
+    el.fileInput.addEventListener("change", (ev) => loadLocalFile(ev.target.files[0]));
+    el.dropzone.addEventListener("dragover", (ev) => { ev.preventDefault(); el.dropzone.classList.add("dragover"); });
+    el.dropzone.addEventListener("dragleave", () => el.dropzone.classList.remove("dragover"));
+    el.dropzone.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      el.dropzone.classList.remove("dragover");
+      if (ev.dataTransfer.files.length) loadLocalFile(ev.dataTransfer.files[0]);
+    });
+
+    loadTemplates();
+  </script>
+</body>
+</html>
